@@ -1,0 +1,427 @@
+{
+  "entities": {
+    "Brand": {
+      "title": "Brand",
+      "description": "Client brand profile including voice guidelines, banned words, sample posts, standard CTAs, and verified hashtags.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner agency admin Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Client brand display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "voiceGuidelines": {
+          "type": "string",
+          "description": "Audience, tone, and Do's & Don'ts guidelines.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "bannedWords": {
+          "type": "array",
+          "description": "Clichés or banned words never to use."
+        },
+        "samplePosts": {
+          "type": "array",
+          "description": "3-5 real example posts anchoring AI tone."
+        },
+        "standardCtas": {
+          "type": "array",
+          "description": "Approved calls-to-action for this brand."
+        },
+        "verifiedHashtags": {
+          "type": "array",
+          "description": "Human-vetted verified hashtags allowed in published copy."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "voiceGuidelines",
+        "bannedWords",
+        "samplePosts",
+        "standardCtas",
+        "verifiedHashtags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Calendar": {
+      "title": "Calendar",
+      "description": "Monthly content calendar brief and schedule configuration for a client brand.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "brandId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "month": {
+          "type": "integer"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "platforms": {
+          "type": "array"
+        },
+        "postingDays": {
+          "type": "array"
+        },
+        "defaultTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5
+        },
+        "pillarTargets": {
+          "type": "array"
+        },
+        "briefNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "magicLinkToken": {
+          "type": "string",
+          "minLength": 24,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "brandId",
+        "brandName",
+        "month",
+        "year",
+        "platforms",
+        "postingDays",
+        "defaultTime",
+        "pillarTargets",
+        "briefNotes",
+        "magicLinkToken",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Individual scheduled social media post with version-locked approval state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "calendarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "scheduledTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["LinkedIn", "Instagram", "X", "Facebook"]
+        },
+        "pillar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "campaignId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "topicAngle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "visualBrief": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "hook": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "cta": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "hashtags": {
+          "type": "array"
+        },
+        "suggestedHashtags": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Pending Review", "Needs Revision", "Approved"]
+        },
+        "version": {
+          "type": "integer"
+        },
+        "clientComment": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "commentResolved": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "calendarId",
+        "scheduledDate",
+        "scheduledTime",
+        "platform",
+        "pillar",
+        "topicAngle",
+        "visualBrief",
+        "hook",
+        "caption",
+        "cta",
+        "hashtags",
+        "suggestedHashtags",
+        "status",
+        "version",
+        "commentResolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReviewLink": {
+      "title": "ReviewLink",
+      "description": "Token-indexed client review header mapped by unguessable magicLinkToken.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "calendarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "month": {
+          "type": "integer"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "platforms": {
+          "type": "array"
+        },
+        "magicLinkToken": {
+          "type": "string",
+          "minLength": 24,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "calendarId",
+        "brandName",
+        "month",
+        "year",
+        "platforms",
+        "magicLinkToken",
+        "updatedAt"
+      ]
+    },
+    "ReviewPost": {
+      "title": "ReviewPost",
+      "description": "Reviewable post projection stored under /review_links/{magicToken}/posts/{postId}.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "calendarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "scheduledTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["LinkedIn", "Instagram", "X", "Facebook"]
+        },
+        "pillar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "campaignId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "topicAngle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "visualBrief": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "hook": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "cta": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "hashtags": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Pending Review", "Needs Revision", "Approved"]
+        },
+        "version": {
+          "type": "integer"
+        },
+        "clientComment": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "commentResolved": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "postId",
+        "calendarId",
+        "userId",
+        "scheduledDate",
+        "scheduledTime",
+        "platform",
+        "pillar",
+        "topicAngle",
+        "visualBrief",
+        "hook",
+        "caption",
+        "cta",
+        "hashtags",
+        "status",
+        "version",
+        "commentResolved",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Agency-owned client brands."
+    },
+    "/calendars/{calendarId}": {
+      "schema": { "$ref": "#/entities/Calendar" },
+      "description": "Agency-owned monthly content calendars."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Agency-owned social media posts belonging to a calendar."
+    },
+    "/review_links/{magicToken}": {
+      "schema": { "$ref": "#/entities/ReviewLink" },
+      "description": "Token-indexed client review header."
+    },
+    "/review_links/{magicToken}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/ReviewPost" },
+      "description": "Client-accessible posts scoped strictly under an unguessable magicToken."
+    }
+  }
+}

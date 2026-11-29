@@ -1,0 +1,6 @@
+{
+  "name": "Cadence",
+  "description": "Agency social media content calendar generator, editor, and zero-login client approval portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

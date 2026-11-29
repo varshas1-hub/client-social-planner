@@ -1,0 +1,341 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMagicToken(token) {
+      return token is string && token.size() >= 24 && token.size() <= 64 && token.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStringList(val, maxItems, maxItemLen) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= maxItemLen));
+    }
+
+    function isValidPlatform(p) {
+      return p in ['LinkedIn', 'Instagram', 'X', 'Facebook'];
+    }
+
+    function isValidStatus(s) {
+      return s in ['Draft', 'Pending Review', 'Needs Revision', 'Approved'];
+    }
+
+    // Entity Validators
+    function isValidBrand(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'voiceGuidelines', 'bannedWords',
+          'samplePosts', 'standardCtas', 'verifiedHashtags', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'voiceGuidelines', 'bannedWords',
+          'samplePosts', 'standardCtas', 'verifiedHashtags', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.voiceGuidelines is string && data.voiceGuidelines.size() >= 1 && data.voiceGuidelines.size() <= 4000
+        && isStringList(data.bannedWords, 50, 60)
+        && isStringList(data.samplePosts, 10, 3000)
+        && isStringList(data.standardCtas, 20, 200)
+        && isStringList(data.verifiedHashtags, 150, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendar(data) {
+      return data.keys().hasAll([
+          'userId', 'brandId', 'brandName', 'month', 'year', 'platforms',
+          'postingDays', 'defaultTime', 'pillarTargets', 'briefNotes',
+          'magicLinkToken', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'brandId', 'brandName', 'month', 'year', 'platforms',
+          'postingDays', 'defaultTime', 'pillarTargets', 'briefNotes',
+          'magicLinkToken', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && isValidId(data.brandId)
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.year is int && data.year >= 2024 && data.year <= 2100
+        && data.platforms is list && data.platforms.size() >= 1 && data.platforms.size() <= 4
+        && data.platforms.hasOnly(['LinkedIn', 'Instagram', 'X', 'Facebook'])
+        && data.postingDays is list && data.postingDays.size() >= 1 && data.postingDays.size() <= 7
+        && data.postingDays.hasOnly(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+        && data.defaultTime is string && data.defaultTime.size() == 5
+        && data.pillarTargets is list && data.pillarTargets.size() >= 1 && data.pillarTargets.size() <= 10
+        && data.pillarTargets[0] is map
+        && data.briefNotes is string && data.briefNotes.size() <= 4000
+        && isValidMagicToken(data.magicLinkToken)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'userId', 'calendarId', 'scheduledDate', 'scheduledTime', 'platform',
+          'pillar', 'campaignId', 'topicAngle', 'visualBrief', 'hook', 'caption',
+          'cta', 'hashtags', 'suggestedHashtags', 'status', 'version',
+          'clientComment', 'commentResolved', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'calendarId', 'scheduledDate', 'scheduledTime', 'platform',
+          'pillar', 'campaignId', 'topicAngle', 'visualBrief', 'hook', 'caption',
+          'cta', 'hashtags', 'suggestedHashtags', 'status', 'version',
+          'clientComment', 'commentResolved', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && isValidId(data.calendarId)
+        && data.scheduledDate is string && data.scheduledDate.size() == 10
+        && data.scheduledTime is string && data.scheduledTime.size() == 5
+        && isValidPlatform(data.platform)
+        && data.pillar is string && data.pillar.size() >= 1 && data.pillar.size() <= 80
+        && (data.campaignId == null || (data.campaignId is string && data.campaignId.size() <= 64))
+        && data.topicAngle is string && data.topicAngle.size() >= 1 && data.topicAngle.size() <= 300
+        && data.visualBrief is string && data.visualBrief.size() <= 600
+        && data.hook is string && data.hook.size() <= 400
+        && data.caption is string && data.caption.size() <= 4000
+        && data.cta is string && data.cta.size() <= 400
+        && isStringList(data.hashtags, 30, 60)
+        && isStringList(data.suggestedHashtags, 30, 60)
+        && isValidStatus(data.status)
+        && data.version is int && data.version >= 1
+        && (data.clientComment == null || (data.clientComment is string && data.clientComment.size() <= 1000))
+        && data.commentResolved is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReviewLink(data) {
+      return data.keys().hasAll([
+          'userId', 'calendarId', 'brandName', 'month', 'year', 'platforms', 'magicLinkToken', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'calendarId', 'brandName', 'month', 'year', 'platforms', 'magicLinkToken', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && isValidId(data.calendarId)
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.year is int && data.year >= 2024 && data.year <= 2100
+        && data.platforms is list && data.platforms.size() >= 1 && data.platforms.size() <= 4
+        && data.platforms.hasOnly(['LinkedIn', 'Instagram', 'X', 'Facebook'])
+        && isValidMagicToken(data.magicLinkToken)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReviewPostFields(data) {
+      return data.keys().hasAll([
+          'postId', 'calendarId', 'userId', 'scheduledDate', 'scheduledTime', 'platform',
+          'pillar', 'campaignId', 'topicAngle', 'visualBrief', 'hook', 'caption',
+          'cta', 'hashtags', 'status', 'version', 'clientComment', 'commentResolved', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'postId', 'calendarId', 'userId', 'scheduledDate', 'scheduledTime', 'platform',
+          'pillar', 'campaignId', 'topicAngle', 'visualBrief', 'hook', 'caption',
+          'cta', 'hashtags', 'status', 'version', 'clientComment', 'commentResolved', 'updatedAt'
+        ])
+        && isValidId(data.postId)
+        && isValidId(data.calendarId)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.scheduledDate is string && data.scheduledDate.size() == 10
+        && data.scheduledTime is string && data.scheduledTime.size() == 5
+        && isValidPlatform(data.platform)
+        && data.pillar is string && data.pillar.size() >= 1 && data.pillar.size() <= 80
+        && (data.campaignId == null || (data.campaignId is string && data.campaignId.size() <= 64))
+        && data.topicAngle is string && data.topicAngle.size() >= 1 && data.topicAngle.size() <= 300
+        && data.visualBrief is string && data.visualBrief.size() <= 600
+        && data.hook is string && data.hook.size() <= 400
+        && data.caption is string && data.caption.size() <= 4000
+        && data.cta is string && data.cta.size() <= 400
+        && isStringList(data.hashtags, 30, 60)
+        && isValidStatus(data.status)
+        && data.version is int && data.version >= 1
+        && (data.clientComment == null || (data.clientComment is string && data.clientComment.size() <= 1000))
+        && data.commentResolved is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Brands Collection (Agency Admin Only)
+    match /brands/{brandId} {
+      allow get: if isSignedIn() && isValidId(brandId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(brandId)
+        && isValidBrand(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(brandId)
+        && existing().userId == request.auth.uid
+        && isValidBrand(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'voiceGuidelines', 'bannedWords', 'samplePosts',
+          'standardCtas', 'verifiedHashtags', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(brandId) && existing().userId == request.auth.uid;
+    }
+
+    // 2. Calendars Collection (Agency Admin Only)
+    match /calendars/{calendarId} {
+      allow get: if isSignedIn() && isValidId(calendarId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(calendarId)
+        && isValidCalendar(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/brands/$(incoming().brandId))
+        && get(/databases/$(database)/documents/brands/$(incoming().brandId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(calendarId)
+        && existing().userId == request.auth.uid
+        && isValidCalendar(incoming())
+        && incoming().userId == existing().userId
+        && incoming().brandId == existing().brandId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'month', 'year', 'platforms', 'postingDays',
+          'defaultTime', 'pillarTargets', 'briefNotes', 'magicLinkToken', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(calendarId) && existing().userId == request.auth.uid;
+    }
+
+    // 3. Posts Collection (Agency Admin Only)
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/calendars/$(incoming().calendarId))
+        && getAfter(/databases/$(database)/documents/calendars/$(incoming().calendarId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(postId)
+        && existing().userId == request.auth.uid
+        && isValidPost(incoming())
+        && incoming().userId == existing().userId
+        && incoming().calendarId == existing().calendarId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'scheduledDate', 'scheduledTime', 'platform', 'pillar', 'campaignId',
+          'topicAngle', 'visualBrief', 'hook', 'caption', 'cta', 'hashtags',
+          'suggestedHashtags', 'status', 'version', 'clientComment', 'commentResolved', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(postId) && existing().userId == request.auth.uid;
+    }
+
+    // 4. Token-Indexed Magic Link Review Documents (Zero-Login Client Portal)
+    match /review_links/{magicToken} {
+      allow get: if isValidMagicToken(magicToken);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidMagicToken(magicToken)
+        && isValidReviewLink(incoming())
+        && incoming().magicLinkToken == magicToken
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/calendars/$(incoming().calendarId))
+        && getAfter(/databases/$(database)/documents/calendars/$(incoming().calendarId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidMagicToken(magicToken)
+        && existing().userId == request.auth.uid
+        && isValidReviewLink(incoming())
+        && incoming().userId == existing().userId
+        && incoming().calendarId == existing().calendarId
+        && incoming().magicLinkToken == magicToken
+        && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && isValidMagicToken(magicToken) && existing().userId == request.auth.uid;
+
+      match /posts/{postId} {
+        allow get, list: if isValidMagicToken(magicToken);
+        allow create: if isSignedIn()
+          && isValidMagicToken(magicToken)
+          && isValidId(postId)
+          && isValidReviewPostFields(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/review_links/$(magicToken))
+          && getAfter(/databases/$(database)/documents/review_links/$(magicToken)).data.userId == request.auth.uid;
+        allow delete: if isSignedIn()
+          && isValidMagicToken(magicToken)
+          && isValidId(postId)
+          && existing().userId == request.auth.uid;
+        allow update: if isValidMagicToken(magicToken)
+          && isValidId(postId)
+          && isValidReviewPostFields(incoming())
+          && incoming().postId == existing().postId
+          && incoming().calendarId == existing().calendarId
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && (
+            // Branch A: Agency Owner syncing edits or resolving comments
+            (
+              isSignedIn()
+              && existing().userId == request.auth.uid
+            )
+            ||
+            // Branch B: Unauthenticated Magic Link Client Reviewer (Rule 3 enforced)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'clientComment', 'commentResolved', 'version', 'updatedAt'
+              ])
+              && incoming().version == existing().version
+              && (
+                // Approve Action: strictly requires Pending Review AND commentResolved == true
+                (
+                  existing().status == 'Pending Review'
+                  && existing().commentResolved == true
+                  && incoming().status == 'Approved'
+                  && incoming().commentResolved == true
+                  && incoming().clientComment == existing().clientComment
+                )
+                ||
+                // Request Edit Action: sets Needs Revision and commentResolved = false with non-empty comment
+                (
+                  (existing().status == 'Pending Review' || existing().status == 'Approved')
+                  && incoming().status == 'Needs Revision'
+                  && incoming().commentResolved == false
+                  && incoming().clientComment is string
+                  && incoming().clientComment.size() >= 1
+                  && incoming().clientComment.size() <= 1000
+                )
+              )
+            )
+          );
+      }
+    }
+  }
+}
